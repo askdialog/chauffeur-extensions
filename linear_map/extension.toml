@@ -1,0 +1,5 @@
+id = "linear_map"
+requires_core = ">=0.51.1, <1.0.0"
+host_api = 1
+ui_api = 1
+state_format = 1

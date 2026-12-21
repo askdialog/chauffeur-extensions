@@ -1,0 +1,32 @@
+{
+  "name": "@chauffeur/extension-linear-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Linear Map extension's interface, built against Chauffeur's extension UI SDK 1 (Core app/sdk).",
+  "author": "Benjamin Changala (https://github.com/bchangal)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/askdialog/chauffeur-extensions",
+    "directory": "linear_map/ui"
+  },
+  "scripts": {
+    "build": "vite build",
+    "build:package": "vite build",
+    "check": "bash ../scripts/check-ui.sh",
+    "typecheck": "bash ../scripts/check-ui.sh typecheck",
+    "test": "bash ../scripts/check-ui.sh test"
+  },
+  "dependencies": {
+    "lucide-react": "^1.65.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/bun": "^1.4.4",
+    "@vitejs/plugin-react": "^6.1.2",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5"
+  }
+}
