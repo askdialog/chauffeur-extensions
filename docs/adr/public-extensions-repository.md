@@ -1,8 +1,7 @@
 # Open extensions live, and are released, in one public repository, installed on click
 
 - **Date:** 2026-12-21
-- **Status:** the repository and its MIT license accepted (Justin, 2026-12-21); releases from this
-  repository and install on click proposed (asked by Benjamin 2026-12-21; awaiting Justin)
+- **Status:** accepted
 
 The Linear Map was built in Dialog's private distribution of Chauffeur, like Database and Office:
 its signed binaries were public, its code was not. Justin asked whether it should be open source,
@@ -37,8 +36,8 @@ Decided with Justin 2026-12-21, as Benjamin proposed it:
   against its frozen SDK. It needs no secret.
 - Office and Database are unchanged: their source stays private.
 
-Proposed by Benjamin 2026-12-21, replacing the release through the distribution that Justin
-accepted the same day:
+Decided with Justin 2026-12-21, as Benjamin proposed it, replacing the release through the
+distribution accepted earlier the same day:
 
 - **Released here.** `release.yml`, run by a maintainer, builds the three platforms of one
   extension, signs them with its key and publishes them on this repository as
