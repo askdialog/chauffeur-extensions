@@ -1,7 +1,5 @@
 name: CI
 
-# A first workflow on main, so that GitHub runs pull requests' own, those from forks included.
-# The pull request that brings the first extension replaces it with the extensions' checks.
 on:
   pull_request:
   push:
@@ -10,11 +8,68 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  repository:
+  extension:
+    name: ${{ matrix.extension }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # One entry per folder: each extension is its own Cargo workspace, lock and frozen SDK.
+        extension: [linear_map]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ${{ matrix.extension }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: The license is in place
-        run: test -s LICENSE
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.3'
+      - name: Verify the frozen SDK and the package contract
+        run: |
+          python3 scripts/sdk.py --extract .sdk/core
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 -c 'import json; assert not json.load(open("vendor/core-sdk.json"))["dirty"], "Freeze the SDK from a committed Core source"'
+          rustup toolchain install --no-self-update
+      - name: Typecheck and test the UI against the frozen SDK
+        run: scripts/check-ui.sh
+      - name: Build the UI
+        run: bun run --cwd ui build:package
+      # Core's crates are not on crates.io: Cargo takes them from the frozen SDK, as
+      # scripts/build-package.sh does on its command line.
+      - name: Resolve Core's crates from the frozen SDK
+        run: |
+          cargo_home=${CARGO_HOME:-$HOME/.cargo}
+          mkdir -p "$cargo_home"
+          for crate in chauffeurd chauffeur-protocol chauffeur-design chauffeur-extension-api; do
+            printf '[patch.crates-io.%s]\npath = "%s"\n' "$crate" "$PWD/.sdk/core/crates/$crate"
+          done >> "$cargo_home/config.toml"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.extension }}
+          workspaces: ${{ matrix.extension }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Format, lint and test the engine
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Audit Rust dependencies
+        # The published binary, checked against its checksum.
+        env:
+          CARGO_AUDIT: cargo-audit-x86_64-unknown-linux-musl-v0.22.2
+          CARGO_AUDIT_SHA256: 7fb9497f8594b389e5fce5ef9b92db08432996895b2e0c5a0167a69ed445c428
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/$CARGO_AUDIT.tgz" "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/$CARGO_AUDIT.tgz"
+          echo "$CARGO_AUDIT_SHA256  $RUNNER_TEMP/$CARGO_AUDIT.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/$CARGO_AUDIT.tgz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/$CARGO_AUDIT/cargo-audit" audit --deny warnings --file Cargo.lock

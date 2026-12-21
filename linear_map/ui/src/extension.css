@@ -1,0 +1,52 @@
+/* The extension's own styles, loaded beside Core's stylesheet. Tailwind's utilities for the
+   classes of src/ only: no preflight (Core's base styles stay), Core's theme tokens referenced
+   rather than redefined, so the running Core's theme applies. Same layer order as Core's. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "@chauffeur/sdk/theme.css" theme(reference);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./";
+
+/* The map's motion: an agent waiting for its user glows, one that runs makes dashes flow along the
+   wires it feeds, a step done glides the fills and flashes the block green once. None of it under
+   reduced motion. */
+@keyframes lm-you { 0%, 100% { box-shadow: 0 0 0 0 rgb(240 181 69 / 0); } 50% { box-shadow: 0 0 0 4px rgb(240 181 69 / 0.22); } }
+.lm-you { animation: lm-you 2.4s ease-in-out infinite; }
+@keyframes lm-sheen { 0% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+.lm-think {
+  background: linear-gradient(90deg, var(--color-working) 30%, #d6e9ff 50%, var(--color-working) 70%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: lm-sheen 1.8s linear infinite;
+}
+@keyframes lm-flow { to { stroke-dashoffset: -16; } }
+.lm-wire-flow { stroke-dasharray: 3 5; animation: lm-flow 0.9s linear infinite; }
+.lm-fill { transition: width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.lm-wire-fill { transition: stroke-dasharray 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes lm-step { 0% { box-shadow: 0 0 0 0 rgb(76 195 138 / 0.55); } 100% { box-shadow: 0 0 0 8px rgb(76 195 138 / 0); } }
+.lm-step { animation: lm-step 0.9s ease-out 1; }
+@keyframes lm-glow { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.6; } }
+.lm-glow { animation: lm-glow 1.8s ease-in-out infinite; }
+.lm-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+/* Bubbles: a person's bubble floats a pixel or two; a task grows a little on hover, more when
+   grabbed. Rings (progress, Board) glide as they fill. */
+@keyframes lm-float { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(1.5px, -1px); } 66% { transform: translate(-1px, 1.5px); } }
+.lm-float { animation: lm-float 6s ease-in-out infinite; }
+.lm-stage [data-node] > div:first-child { transition: scale 0.18s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.lm-stage [data-node]:not([data-testid="linear-map-bubble-root"]):hover > div:first-child { scale: 1.06; }
+.lm-stage .lm-held > div:first-child { scale: 1.12; }
+.lm-stage .lm-held { z-index: 5; }
+.lm-stage.lm-panning, .lm-stage .lm-held { cursor: grabbing; }
+.lm-ring { transition: stroke-dasharray 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .lm-float { animation: none !important; }
+  .lm-ring { transition: none !important; }
+  .lm-you, .lm-think, .lm-wire-flow, .lm-step, .lm-glow, .lm-spin { animation: none !important; }
+  .lm-think { color: var(--color-working); background: none; }
+  .lm-fill, .lm-wire-fill { transition: none !important; }
+}

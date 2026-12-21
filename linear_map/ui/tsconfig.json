@@ -1,0 +1,64 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": false,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": [
+      "bun",
+      "vite/client"
+    ],
+    "paths": {
+      "@chauffeur/core/*": [
+        "../.sdk/core/app/src/*"
+      ],
+      "@chauffeur/protocol": [
+        "../.sdk/core/protocol-ts/src/index.ts"
+      ],
+      "@/*": [
+        "../.sdk/core/app/src/*"
+      ],
+      "react": [
+        "../.sdk/core/app/node_modules/@types/react"
+      ],
+      "react/*": [
+        "../.sdk/core/app/node_modules/@types/react/*"
+      ],
+      "react-dom": [
+        "../.sdk/core/app/node_modules/@types/react-dom"
+      ],
+      "react-dom/*": [
+        "../.sdk/core/app/node_modules/@types/react-dom/*"
+      ],
+      "codemirror": [
+        "../.sdk/core/app/node_modules/codemirror"
+      ],
+      "@codemirror/*": [
+        "../.sdk/core/app/node_modules/@codemirror/*"
+      ],
+      "@lezer/*": [
+        "../.sdk/core/app/node_modules/@lezer/*"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "vite.config.ts"
+  ]
+}
