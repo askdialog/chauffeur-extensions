@@ -1,0 +1,142 @@
+name: Release an extension
+
+# Run by a maintainer, from main only when publishing. Pull requests never reach the signing keys:
+# they live in the `release` environment, restricted to main and approved before each run.
+on:
+  workflow_dispatch:
+    inputs:
+      extension:
+        description: Extension to build
+        type: choice
+        options: [linear_map]
+        required: true
+      publish:
+        description: Sign and publish its release (main only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.extension }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    defaults:
+      run:
+        working-directory: ${{ inputs.extension }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: macos-15
+            target: x86_64-apple-darwin
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.3'
+      - name: Refuse publication outside main
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH" = true ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "Publish extension releases from main only." >&2
+            exit 1
+          fi
+      - name: Verify the frozen SDK and the package contract
+        run: |
+          python3 scripts/sdk.py --extract .sdk/core
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 -c 'import json; assert not json.load(open("vendor/core-sdk.json"))["dirty"], "Freeze the SDK from a committed Core source"'
+          cp .sdk/core/rust-toolchain.toml rust-toolchain.toml
+          rustup toolchain install --no-self-update
+      - name: Typecheck and test the UI against the frozen SDK
+        if: runner.os == 'Linux'
+        run: scripts/check-ui.sh
+      # rust-cache's post step runs `cargo metadata`: without the patches
+      # scripts/build-package.sh passes on its command line, Core's crates are unknown to it.
+      - name: Resolve Core's crates from the frozen SDK in Cargo's config
+        run: |
+          cargo_home=${CARGO_HOME:-$HOME/.cargo}
+          mkdir -p "$cargo_home"
+          for crate in chauffeurd chauffeur-protocol chauffeur-design chauffeur-extension-api; do
+            printf '[patch.crates-io.%s]\npath = "%s"\n' "$crate" "$GITHUB_WORKSPACE/${{ inputs.extension }}/.sdk/core/crates/$crate"
+          done >> "$cargo_home/config.toml"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release-${{ inputs.extension }}-${{ matrix.target }}
+          workspaces: ${{ inputs.extension }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install Linux system dependencies and the glibc baseline builder
+        if: runner.os == 'Linux'
+        run: |
+          dpkg -s pkg-config libssl-dev >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev; }
+          python3 -m pip install ziglang==0.15.2
+          mkdir -p "$RUNNER_TEMP/zig-bin"
+          printf '%s\n' '#!/bin/sh' 'exec python3 -m ziglang "$@"' > "$RUNNER_TEMP/zig-bin/zig"
+          chmod +x "$RUNNER_TEMP/zig-bin/zig"
+          echo "$RUNNER_TEMP/zig-bin" >> "$GITHUB_PATH"
+      # Prebuilt release binary, checked against the action's recorded SHA-256.
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814
+        if: runner.os == 'Linux'
+        with:
+          tool: cargo-zigbuild@0.24.1
+          fallback: none
+      - name: Build the native engine and the interface
+        run: scripts/build-package.sh '${{ matrix.target }}'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: package-${{ matrix.target }}
+          path: ${{ inputs.extension }}/dist/*
+          if-no-files-found: error
+
+  release:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - name: Sign the complete descriptor with the extension's trusted key
+        env:
+          LINEAR_MAP_SIGNING_KEY: ${{ secrets.LINEAR_MAP_SIGNING_KEY }}
+          SLUG: ${{ inputs.extension }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/extension-signing.pem"
+          trap 'rm -f "$key"' EXIT
+          case "$SLUG" in
+            linear_map) printf '%s\n' "$LINEAR_MAP_SIGNING_KEY" > "$key" ;;
+            *) exit 1 ;;
+          esac
+          unset LINEAR_MAP_SIGNING_KEY
+          python3 "$SLUG/scripts/package.py" release --require-all --out dist --key "$key"
+      - name: Publish the release, tagged on the commit it was built from
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ inputs.extension }}
+        run: python3 .github/scripts/publish_extension.py "$SLUG" dist "$GITHUB_SHA"

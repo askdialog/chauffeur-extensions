@@ -16,14 +16,15 @@ and the tasks ready to start (docs/adr/linear-map-extension.md in chauffeur-core
 Build a target with `scripts/build-package.sh aarch64-apple-darwin`. Typecheck and test the UI
 with `scripts/check-ui.sh`. Set `CHAUFFEUR_CORE_DIR` to a Core source folder to build against
 unreleased Core changes; the frozen SDK in `vendor/` must come from a Core commit that declares
-the `linear_map` extension. Releases use `linear_map-v<version>` tags, signed with the key whose
-public half is `release.pub` (`CHAUFFEUR_LINEAR_MAP_SIGNING_KEY`).
+the `linear_map` extension. Releases use `linear_map-v<version>` tags on this repository, built and
+signed by `.github/workflows/release.yml` with the key whose public half is `release.pub`
+(`LINEAR_MAP_SIGNING_KEY` in the `release` environment).
 
 ## Install
 
 In Chauffeur, **Settings › Extensions**, **Install** on the Linear Map. Chauffeur downloads the
-signed release from Core's releases and checks its signature before running it; Dialog's build
-of Chauffeur ships it installed.
+signed release from this repository's releases and checks its signature before running it.
+Nothing installs it before that click.
 
 ## Author
 

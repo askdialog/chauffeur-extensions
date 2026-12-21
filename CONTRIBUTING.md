@@ -38,6 +38,11 @@ Tests never use your real `~/.chauffeur` or a real Linear workspace: fixtures ar
 Commit messages read `type(scope): subject`, the scope being the extension (`fix(linear-map): …`).
 Pull requests land by squash. Contributions are under the MIT license.
 
+## Decisions
+
+A change of behaviour that the maintainers settle gets a record in [docs/adr](docs/adr/README.md),
+in the same pull request.
+
 ## Conduct and security
 
 Follow the [code of conduct](CODE_OF_CONDUCT.md). Report a vulnerability privately, as
