@@ -33,7 +33,7 @@ dependencies = [
 
 [[package]]
 name = "chauffeur-extension-linear-map"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chauffeur-extension-api",
  "serde",

@@ -20,6 +20,17 @@ The engine takes Core's crates from that SDK: pass the same `--config patch.crat
 
 To work against a Core checkout with unreleased changes, set `CHAUFFEUR_CORE_DIR` to it.
 
+## Versions
+
+`daemon/Cargo.toml` carries the extension's version, with its `Cargo.lock`. An installed extension
+only takes a newer one, so every release needs its own.
+
+`requires_core`, in `extension.toml`, says which Chauffeur runs it: from the oldest Core that has
+what the engine uses to the next major version, excluded (`>=0.51.1, <2.0.0`). Chauffeur does not
+start an extension outside that range. Before a major version of Chauffeur, try the extension on it,
+raise that bound and Core's in `daemon/Cargo.toml`, and release it first: it then updates on the
+Chauffeur already installed.
+
 ## Before opening a pull request
 
 In the extension's folder:
